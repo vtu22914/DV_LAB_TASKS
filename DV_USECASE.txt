@@ -1,0 +1,88 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import geopandas as gpd
+
+# Load dataset
+df = pd.read_csv("earthquake_data.csv")
+
+# 1️⃣ Bar Chart
+plt.figure(figsize=(8,5))
+df.groupby('Country')['Damage_Est_USD'].sum().plot(kind='bar')
+plt.title('Total Earthquake Damage by Country')
+plt.xlabel('Country')
+plt.ylabel('Total Damage (USD)')
+plt.show()
+
+# 2️⃣ Line Chart
+plt.figure(figsize=(8,5))
+df = df.sort_values('Date')
+plt.plot(df['Date'], df['Magnitude'], marker='o')
+plt.title('Magnitude Trend Over Time')
+plt.xlabel('Date')
+plt.ylabel('Magnitude')
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+# 3️⃣ Heatmap
+plt.figure(figsize=(8,5))
+sns.heatmap(df[['Magnitude','Depth_km','Damage_Est_USD','Casualties','Population_Density']].corr(), annot=True, cmap='coolwarm')
+plt.title('Correlation Heatmap')
+plt.show()
+
+# 4️⃣ Pie Chart
+plt.figure(figsize=(6,6))
+df.groupby('Country')['Casualties'].sum().plot(kind='pie', autopct='%1.1f%%')
+plt.title('Casualties Distribution by Country')
+plt.ylabel('')
+plt.show()
+
+# 5️⃣ Box Plot
+plt.figure(figsize=(8,5))
+sns.boxplot(x='Country', y='Magnitude', data=df)
+plt.title('Magnitude Distribution by Country')
+plt.show()
+
+# 6️⃣ Scatter Plot
+plt.figure(figsize=(8,5))
+sns.scatterplot(x='Depth_km', y='Magnitude', hue='Country', data=df)
+plt.title('Depth vs Magnitude by Country')
+plt.show()
+
+# 7️⃣ Leaderboard Plot
+leaderboard = df.groupby('Location')['Damage_Est_USD'].sum().sort_values(ascending=False).head(10)
+plt.figure(figsize=(8,5))
+sns.barplot(x=leaderboard.values, y=leaderboard.index)
+plt.title('Top 10 Locations by Damage')
+plt.xlabel('Total Damage (USD)')
+plt.ylabel('Location')
+plt.show()
+
+# 8️⃣ Area Chart
+plt.figure(figsize=(8,5))
+plt.fill_between(df['Date'], df['Casualties'])
+plt.title('Casualties Over Time')
+plt.xlabel('Date')
+plt.ylabel('Casualties')
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+# 9️⃣ Histogram
+plt.figure(figsize=(8,5))
+plt.hist(df['Magnitude'], bins=10, edgecolor='black')
+plt.title('Magnitude Distribution')
+plt.xlabel('Magnitude')
+plt.ylabel('Frequency')
+plt.show()
+
+world = gpd.read_file("https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip")
+gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.Longitude, df.Latitude))
+fig, ax = plt.subplots(figsize=(12,6))
+world.plot(ax=ax, color='lightgrey', edgecolor='white')
+gdf.plot(ax=ax, color='red', markersize=df['Magnitude']*5, alpha=0.6)
+plt.title('Global Earthquake Locations (Scaled by Magnitude)')
+plt.xlabel('Longitude')
+plt.ylabel('Latitude')
+plt.show()

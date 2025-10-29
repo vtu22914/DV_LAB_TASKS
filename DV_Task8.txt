@@ -1,0 +1,79 @@
+import geopandas as gpd
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# ----------------------------------------
+# Step 1: Load Netflix dataset
+# ----------------------------------------
+netflix = pd.read_csv('netflix_full_sample_30.csv')
+
+print("Netflix dataset preview:")
+print(netflix.head())
+
+# ----------------------------------------
+# Step 2: Load World Map (GeoJSON version)
+# ----------------------------------------
+world = gpd.read_file(
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
+)
+
+# Rename 'ADMIN' column to 'country_name' for consistency
+if 'ADMIN' in world.columns:
+    world = world.rename(columns={'ADMIN': 'country_name'})
+elif 'admin' in world.columns:
+    world = world.rename(columns={'admin': 'country_name'})
+
+# ----------------------------------------
+# Step 3: Clean and Prepare Netflix Data
+# ----------------------------------------
+netflix['country'] = netflix['country'].fillna('Unknown')
+
+# Handle multiple countries
+netflix_expanded = netflix.assign(country=netflix['country'].str.split(',')).explode('country')
+netflix_expanded['country'] = netflix_expanded['country'].str.strip()
+
+# Count number of titles per country
+country_counts = netflix_expanded['country'].value_counts().reset_index()
+country_counts.columns = ['country_name', 'title_count']
+
+print("\nTop 10 Countries by Netflix Titles:")
+print(country_counts.head(10))
+
+# ----------------------------------------
+# Step 4: Merge with World Geometry
+# ----------------------------------------
+world_netflix = world.merge(country_counts, on='country_name', how='left')
+world_netflix['title_count'] = world_netflix['title_count'].fillna(0)
+
+# ----------------------------------------
+# Step 5: Plot Maps
+# ----------------------------------------
+fig, ax = plt.subplots(1, 2, figsize=(16, 6))
+
+# (a) Original world map
+world.plot(ax=ax[0], color='lightgrey', edgecolor='black')
+ax[0].set_title('World Map (Original Projection)', fontsize=12)
+
+# (b) Netflix Titles per Country
+world_netflix.plot(column='title_count', ax=ax[1], legend=True,
+                   cmap='plasma', edgecolor='black')
+ax[1].set_title('Netflix Titles by Country', fontsize=12)
+
+plt.tight_layout()
+plt.show()
+
+# ----------------------------------------
+# Step 6: Reproject and Calculate Area
+# ----------------------------------------
+world_mercator = world.to_crs('EPSG:3395')  # Mercator projection
+world_mercator['area_sqkm'] = world_mercator['geometry'].area / 10**6
+
+# Merge area with Netflix data
+result = world_netflix[['country_name', 'title_count']].copy()
+result['area_sqkm'] = world_mercator['area_sqkm']
+
+# ----------------------------------------
+# Step 7: Display Results
+# ----------------------------------------
+print("\nSample Countries with Netflix Titles and Area:")
+print(result.head(10))

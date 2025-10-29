@@ -1,0 +1,79 @@
+# LINE GRAPH, TREND LINE & AREA CHART using testset.csv
+# Author: [Your Name]
+
+# =========================
+# IMPORT LIBRARIES
+# =========================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.linear_model import LinearRegression
+
+# =========================
+# LOAD AND PREPARE DATA
+# =========================
+data = pd.read_csv('/content/testset.csv')   # Change path if needed
+data.columns = data.columns.str.strip()      # Remove extra spaces from column names
+data['datetime_utc'] = pd.to_datetime(data['datetime_utc'])  # Convert date column
+data.set_index('datetime_utc', inplace=True)  # Set datetime as index
+
+# =========================
+# LINE GRAPH
+# =========================
+plt.figure(figsize=(10, 6))
+sns.lineplot(data=data, x=data.index, y='_tempm', color='royalblue')
+plt.title('Line Graph of Temperature over Time', fontsize=14)
+plt.xlabel('Date')
+plt.ylabel('Temperature (°C)')
+plt.grid(True)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+# =========================
+# TREND LINE (LINEAR REGRESSION)
+# =========================
+# Fill missing temperature values with mean
+data['_tempm'].fillna(data['_tempm'].mean(), inplace=True)
+
+# Convert datetime to numeric for regression
+x = data.index.astype(np.int64).values.reshape(-1, 1)
+y = data['_tempm'].values
+
+# Fit linear regression model
+model = LinearRegression()
+model.fit(x, y)
+slope = model.coef_[0]
+intercept = model.intercept_
+
+# Plot data and regression line
+plt.figure(figsize=(10, 6))
+plt.scatter(data.index, data['_tempm'], color='blue', label='Temperature Data', s=10)
+plt.plot(data.index, slope * x + intercept, color='red', linewidth=2, label='Trend Line')
+plt.title('Temperature Trend with Trend Line', fontsize=14)
+plt.xlabel('Date')
+plt.ylabel('Temperature (°C)')
+plt.legend()
+plt.grid(True)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+# =========================
+# AREA CHART (MONTHLY MEAN)
+# =========================
+# Resample by month and calculate mean temperature
+monthly_mean_temp = data['_tempm'].resample('M').mean()
+
+plt.figure(figsize=(10, 6))
+monthly_mean_temp.plot(kind='area', color='skyblue', alpha=0.7)
+plt.title('Monthly Mean Temperature', fontsize=14)
+plt.xlabel('Date')
+plt.ylabel('Temperature (°C)')
+plt.grid(True)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+print("\n✅ All visualizations (Line Graph, Trend Line, Area Chart) completed successfully.")

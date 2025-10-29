@@ -1,0 +1,34 @@
+import pandas as pd
+import networkx as nx
+import matplotlib.pyplot as plt
+
+# Load dataset
+df = pd.read_csv("/content/netflix_titles.csv")
+
+# Take only first 30 rows for a smaller graph (you can increase)
+df_sample = df.head(30)
+
+# Initialize graph
+G = nx.Graph()
+
+# Add nodes and edges: connect Title with its Country
+for _, row in df_sample.iterrows():
+    title = row['title']
+    if pd.notna(row['country']):
+        countries = [c.strip() for c in row['country'].split(',')]
+        for country in countries:
+            G.add_node(title, type='title')
+            G.add_node(country, type='country')
+            G.add_edge(title, country)
+
+# Define layout
+pos = nx.spring_layout(G, k=0.5, iterations=30)
+
+# Color nodes by type
+colors = ["skyblue" if G.nodes[node]['type']=="title" else "lightgreen" for node in G.nodes()]
+
+# Draw graph
+plt.figure(figsize=(12,8))
+nx.draw(G, pos, with_labels=True, node_size=800, node_color=colors, font_size=8, edge_color="gray")
+plt.title("Netflix Titles - Country Network Graph")
+plt.show()

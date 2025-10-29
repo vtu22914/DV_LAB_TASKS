@@ -1,0 +1,63 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from statsmodels.graphics.mosaicplot import mosaic
+
+df = pd.read_csv("netflix_full_sample_30.csv")
+df = df.sample(n=15, random_state=42).reset_index(drop=True)
+
+import numpy as np
+variants = ["Movie", "TV Show", "Song"]
+df["variant"] = np.random.choice(variants, size=len(df))
+df = df[["title", "country", "variant", "duration", "rating", "release_year"]]
+print(df.head())
+
+sns.countplot(data=df, x="variant", palette="Set2")
+plt.title("Count of Variants (Movies, TV Shows, Songs)")
+plt.show()
+
+pd.crosstab(df['country'], df['variant']).plot(kind='bar', stacked=True)
+plt.title("Country vs Variant (Stacked)")
+plt.ylabel("Count")
+plt.show()
+
+
+(pd.crosstab(df['country'], df['variant'], normalize='index')*100).plot(kind='bar', stacked=True)
+plt.title("Country vs Variant (% Distribution)")
+plt.ylabel("Percentage")
+plt.show()
+
+try:
+   mosaic(df.dropna(subset=['country','variant']), ['country','variant'])
+   plt.title("Mosaic Plot: Country vs Variant")
+   plt.show()
+except Exception as e:
+        print("⚠️ Skipped Mosaic Plot due to error:", e)
+
+
+sns.boxplot(data=df, x="variant", y="release_year", palette="Pastel1")
+plt.title("Box Plot: Release Year by Variant")
+plt.show()
+
+sns.violinplot(data=df, x="variant", y="release_year", inner="quartile", palette="muted")
+plt.title("Violin Plot: Release Year by Variant")
+plt.show()
+
+
+sns.swarmplot(data=df, x="country", y="release_year", hue="variant", palette="Set1")
+plt.title("Swarm Plot: Release Year by Country and Variant")
+plt.show()
+
+cross_tab = pd.crosstab(df['variant'], df['rating'])
+sns.heatmap(cross_tab, annot=True, fmt='d', cmap="YlGnBu")
+plt.title("Heatmap: Variant vs Rating")
+plt.show()
+
+
+sns.pairplot(df, hue="variant", vars=["release_year"])
+plt.suptitle("Pairplot: Variants by Release Year", y=1.02)
+plt.show()
+
+sns.kdeplot(data=df, x="release_year", hue="variant", fill=True, common_norm=False)
+plt.title("KDE: Release Year Distribution by Variant")
+plt.show()

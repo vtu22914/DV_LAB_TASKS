@@ -1,0 +1,123 @@
+# EX.NO-1 - Data Cleaning and Preprocessing using Netflix Movies and TV Shows Dataset
+
+import pandas as pd
+
+# Step 1: Read the dataset and display 5 lines of your dataframe
+df = pd.read_csv("netflix_titles.csv")  # <-- replace with your actual filename
+print("First 5 rows of the dataset:")
+print(df.head())
+
+# Step 2: Identify and display the count of null (missing) values in each column
+print("\nCount of missing (null) values in each column:")
+print(df.isnull().sum())
+
+# Step 3: Clean up the blank (null) columns
+df_cleaned = df.dropna(axis=1, how='all')  # Remove columns where all values are null
+print("\nData after removing completely blank (null) columns:")
+print(df_cleaned.head())
+
+# Step 4: Identify and remove duplicate entries
+before = df_cleaned.shape[0]
+df_cleaned = df_cleaned.drop_duplicates()
+after = df_cleaned.shape[0]
+print(f"\nRemoved {before - after} duplicate rows.")
+print(f"Final dataset shape: {df_cleaned.shape}")
+
+# Step 5: Save final cleaned dataset
+df_cleaned.to_csv("final_cleaned_netflix_dataset.csv", index=False)
+print("\nFinal cleaned dataset saved as 'final_cleaned_netflix_dataset.csv'")
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Read cleaned dataset
+df = pd.read_csv("final_cleaned_netflix_dataset.csv")
+
+# 1️⃣ Count of Movies vs TV Shows
+plt.figure(figsize=(6,4))
+sns.countplot(x='type', data=df, palette='cool')
+plt.title("Count of Movies vs TV Shows")
+plt.xlabel("Type")
+plt.ylabel("Count")
+plt.show()
+
+# 2️⃣ Top 10 Countries producing most content
+plt.figure(figsize=(8,5))
+df['country'].value_counts().head(10).plot(kind='bar', color='orange')
+plt.title("Top 10 Content Producing Countries")
+plt.xlabel("Country")
+plt.ylabel("Number of Titles")
+plt.show()
+
+# 3️⃣ Number of Releases by Year
+plt.figure(figsize=(10,5))
+df['release_year'].value_counts().sort_index().plot(kind='line', marker='o')
+plt.title("Number of Netflix Titles by Release Year")
+plt.xlabel("Year")
+plt.ylabel("Count")
+plt.grid(True)
+plt.show()
+
+# 4️⃣ Top 10 Genres
+plt.figure(figsize=(8,5))
+df['listed_in'].value_counts().head(10).plot(kind='barh', color='teal')
+plt.title("Top 10 Genres on Netflix")
+plt.xlabel("Count")
+plt.ylabel("Genre")
+plt.show()
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Netflix Content Count (D3.js)</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+  <h2>Netflix Titles by Type</h2>
+  <script>
+    const data = [
+      {type: "Movie", count: 6131},
+      {type: "TV Show", count: 2676}
+    ];
+
+    const width = 500;
+    const height = 300;
+
+    const svg = d3.select("body")
+      .append("svg")
+      .attr("width", width)
+      .attr("height", height);
+
+    const xScale = d3.scaleBand()
+      .domain(data.map(d => d.type))
+      .range([50, width - 50])
+      .padding(0.4);
+
+    const yScale = d3.scaleLinear()
+      .domain([0, d3.max(data, d => d.count)])
+      .range([height - 50, 50]);
+
+    svg.selectAll(".bar")
+      .data(data)
+      .enter()
+      .append("rect")
+      .attr("class", "bar")
+      .attr("x", d => xScale(d.type))
+      .attr("y", d => yScale(d.count))
+      .attr("width", xScale.bandwidth())
+      .attr("height", d => height - 50 - yScale(d.count))
+      .attr("fill", "steelblue");
+
+    svg.selectAll(".label")
+      .data(data)
+      .enter()
+      .append("text")
+      .attr("x", d => xScale(d.type) + xScale.bandwidth() / 2)
+      .attr("y", d => yScale(d.count) - 5)
+      .attr("text-anchor", "middle")
+      .text(d => d.count);
+  </script>
+</body>
+</html>
+

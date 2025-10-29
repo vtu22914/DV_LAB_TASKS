@@ -1,0 +1,73 @@
+import pandas as pd
+import nltk
+from nltk.corpus import stopwords
+
+# Download stopwords if needed
+try:
+    nltk.data.find('corpora/stopwords')
+except (nltk.downloader.DownloadError, LookupError):
+    nltk.download('stopwords')
+stop = set(stopwords.words('english'))
+
+df = pd.read_csv("/content/netflix_titles.csv", encoding='latin1').head(15)   # Using first 15 rows
+df['country'] = df['country'].fillna('Unknown')
+df['country'] = df['country'].apply(lambda x: [c.strip().lower() for c in str(x).split(',')])
+corpus = []
+for countries in df['country']:
+    corpus.extend(countries)
+tokens = [country for country in corpus if country != 'unknown' and country not in stop]
+from wordcloud import WordCloud
+
+import matplotlib.pyplot as plt
+
+wc = WordCloud(width=800, height=400, background_color='white', collocations=False).generate(' '.join(tokens))
+plt.imshow(wc, interpolation='bilinear')
+plt.axis('off')
+plt.title('Netflix Titles by Country (Word Cloud)')
+plt.show()
+
+from collections import Counter
+
+counts = Counter(tokens)
+# Optional: filter by min frequency, e.g., show only countries appearing more than once
+filtered_counts = {country: count for country, count in counts.items() if count > 1}
+wc = WordCloud(width=800, height=400, background_color='white', collocations=False)
+wc.generate_from_frequencies(filtered_counts)
+plt.imshow(wc, interpolation='bilinear')
+plt.axis('off')
+plt.title('Netflix Titles by Country (Tag Cloud)')
+plt.show()
+
+import networkx as nx
+from networkx.algorithms import community
+
+def build_cooccurrence(token_lists, window=2):
+    G = nx.Graph()
+    for i in range(len(token_lists)):
+        countries = token_lists[i]
+        for j in range(len(countries)):
+            for k in range(j+1, min(j+window+1, len(countries))):
+                u, v = countries[j], countries[k]
+                if u == v: continue
+                if G.has_edge(u, v):
+                    G[u][v]['weight'] += 1
+                else:
+                    G.add_edge(u, v, weight=1)
+    return G
+
+G = build_cooccurrence(df['country'])
+degree_centrality = nx.degree_centrality(G)
+communities = community.greedy_modularity_communities(G, weight='weight')
+
+plt.figure(figsize=(12,8))
+pos = nx.spring_layout(G, seed=42)
+node_sizes = [5000 * degree_centrality.get(node, 0) for node in G.nodes()]
+nx.draw_networkx_nodes(G, pos, node_size=node_sizes, node_color='skyblue')
+nx.draw_networkx_labels(G, pos, font_size=10)
+nx.draw_networkx_edges(G, pos, alpha=0.3)
+plt.title("Country Co-occurrence Network (Netflix)")
+plt.axis('off')
+plt.show()
+
+import nltk
+nltk.download('stopwords')

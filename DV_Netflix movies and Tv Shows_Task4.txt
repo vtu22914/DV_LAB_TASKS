@@ -1,0 +1,78 @@
+# Step – 1 Load the Dataset
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from pandas.plotting import parallel_coordinates
+
+# Load Netflix dataset
+df = pd.read_csv("/content/netflix_titles.csv", encoding="ISO-8859-1")
+
+# Drop extra unnamed columns if any
+df = df.drop(columns=[col for col in df.columns if "Unnamed" in col])
+
+# Use smaller dataset (first 200 rows for clarity)
+df = df.head(15)
+
+# Feature Engineering: Create numeric columns
+# 1. release_year (already numeric)
+# 2. duration_num (minutes or number of seasons)
+def convert_duration(x):
+    if pd.isna(x):
+        return None
+    if "Season" in x:
+        return int(x.split()[0]) * 60   # 1 Season ~ 60 min proxy
+    else:
+        return int(x.split()[0])
+df["duration_num"] = df["duration"].dropna().apply(convert_duration)
+
+# 3. cast_count = number of actors listed
+df["cast_count"] = df["cast"].apply(lambda x: len(str(x).split(",")) if pd.notna(x) else 0)
+
+# 4. rating_code = numeric mapping of ratings
+rating_map = {
+    "TV-Y":1, "TV-Y7":2, "TV-G":3, "PG":4, "TV-PG":5,
+    "TV-14":6, "R":7, "NC-17":8, "TV-MA":9
+}
+df["rating_code"] = df["rating"].map(rating_map)
+
+# Preview new dataset
+print(df[["release_year", "duration_num", "cast_count", "rating_code"]].head())
+
+# Step – 2 Identify Numeric & Categorical Columns
+num_cols = ["release_year", "duration_num", "cast_count", "rating_code"]
+cat_cols = ["type", "country"]
+
+print("Numeric Columns:", num_cols)
+print("Categorical Columns:", cat_cols)
+
+# Step – 3 Scatterplot Matrix
+if len(num_cols) >= 2:
+    sns.pairplot(df[num_cols], diag_kind='kde')
+    plt.suptitle("Scatterplot Matrix (Netflix Dataset)", y=1.02)
+    plt.show()
+
+# Step – 4 Parallel Coordinates
+if len(cat_cols) > 0 and len(num_cols) >= 4:
+    target_col = cat_cols[0]  # "type"
+    subset_cols = num_cols[:4] + [target_col]
+    parallel_coordinates(df[subset_cols].dropna(), class_column=target_col, colormap='viridis')
+    plt.title("Parallel Coordinates Plot (Netflix Dataset)")
+    plt.show()
+else:
+    print("Not enough categorical/numeric columns for parallel coordinates.")
+
+# Step – 5 Line Graph
+if len(num_cols) >= 2:
+    df[num_cols[:4]].plot(kind='line', figsize=(10,5))
+    plt.title("Line Graph of Multiple Measures (Netflix Dataset)")
+    plt.xlabel("Record Index")
+    plt.ylabel("Value")
+    plt.show()
+
+# Step – 6 Stacked Bar Chart
+if len(cat_cols) >= 2:
+    stacked_data = pd.crosstab(df[cat_cols[0]], df[cat_cols[1]])
+    stacked_data.plot(kind='bar', stacked=True, figsize=(10,6))
+    plt.title(f"Stacked Bar Chart: {cat_cols[0]} vs {cat_cols[1]} (Netflix Dataset)")
+    plt.ylabel("Count")
+    plt.show()

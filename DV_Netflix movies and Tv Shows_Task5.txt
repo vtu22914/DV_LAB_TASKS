@@ -1,0 +1,79 @@
+# TASK 5.1 Netflix TreeMap and Sunburst
+import plotly.express as px
+import pandas as pd
+import numpy as np
+import random
+
+# Create Netflix-like dataset (30 rows)
+titles = [f"Title {i}" for i in range(1, 31)]
+countries = ["USA", "UK", "India", "Canada", "France", "Japan"]
+variants = ["Movie", "TV Show", "Song"]
+
+data = {
+    "title": titles,
+    "country": [random.choice(countries) for _ in range(30)],
+    "variant": [random.choice(variants) for _ in range(30)],
+    "duration": np.random.randint(60, 180, size=30),  # duration in minutes
+    "rating": np.random.choice([1, 2, 3, 4, 5], size=30),
+    "release_year": np.random.randint(2015, 2024, size=30)
+}
+
+df = pd.DataFrame(data)
+
+# TreeMap: Country → Variant → Title
+fig_tree_map = px.treemap(
+    df,
+    path=['country', 'variant', 'title'],  # hierarchy
+    values='duration',                     # block size = duration
+    title='TreeMap: Netflix Content by Country, Variant, and Title (Duration in minutes)'
+)
+fig_tree_map.show()
+
+# Sunburst Chart: Country → Variant → Title
+fig_sunburst = px.sunburst(
+    df,
+    path=['country', 'variant', 'title'],
+    values='duration',
+    title='Sunburst: Netflix Content by Country, Variant, and Title (Duration in minutes)'
+)
+fig_sunburst.show()
+
+# TASK 5.2 Netflix Sunburst - Top 5 Titles by Rating
+import pandas as pd
+import numpy as np
+import random
+import plotly.graph_objects as go
+
+# Create Netflix-like dataset (30 rows)
+titles = [f"Title {i}" for i in range(1, 31)]
+countries = ["USA", "UK", "India", "Canada", "France", "Japan"]
+variants = ["Movie", "TV Show", "Song"]
+
+data = {
+    "title": titles,
+    "country": [random.choice(countries) for _ in range(30)],
+    "variant": [random.choice(variants) for _ in range(30)],
+    "duration": np.random.randint(60, 180, size=30),
+    "rating": np.random.choice([1, 2, 3, 4, 5], size=30),
+    "release_year": np.random.randint(2015, 2024, size=30)
+}
+
+df = pd.DataFrame(data)
+
+# Get Top 5 titles by rating within each Country and Variant
+top_titles = df.groupby(['country', 'variant']).apply(
+    lambda x: x.nlargest(5, 'rating')
+).reset_index(drop=True)
+
+# Build labels (Country - Variant: Title)
+labels = top_titles['country'] + ' - ' + top_titles['variant'] + ': ' + top_titles['title']
+
+# Build Sunburst
+fig = go.Figure(go.Sunburst(
+    labels=labels,
+    parents=[''] * len(top_titles),  # flat structure for now
+    values=top_titles['rating']
+))
+
+fig.update_layout(title='Top 5 Titles by Rating for Each Country and Variant')
+fig.show()
